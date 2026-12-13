@@ -3,21 +3,24 @@
 namespace
 {
     // HatsOff light scheme
-    const juce::Colour cBg      { 0xFF141414 };
-    const juce::Colour cPanel   { 0xFFE4E4E1 };
-    const juce::Colour cInset   { 0xFFC9C9C5 };
-    const juce::Colour cInset2  { 0xFFBBBBB7 };
-    const juce::Colour cLabel   { 0xFF5C5C59 };
-    const juce::Colour cText    { 0xFF1C1C1A };
-    const juce::Colour cTrack   { 0xFFB4B4B0 };
-    const juce::Colour cOrange  { 0xFFEF5C25 };
-    const juce::Colour cOrangeH { 0xFFD94E1C };
-    const juce::Colour cBlue    { 0xFF3960B6 };
-    const juce::Colour cTeal    { 0xFF2D908B };
-    const juce::Colour cTealHov { 0xFF267A76 };
-    const juce::Colour cPurple  { 0xFF8A4AB8 };
-    const juce::Colour cGreen   { 0xFF23955F };
-    const juce::Colour cWave    { 0xFFA4A4A0 };
+    // StageDeck (FabFilter Pro-R-like) dark blue scheme
+    const juce::Colour cBgTop   { 0xFF22303F };
+    const juce::Colour cBg      { 0xFF111A23 };
+    const juce::Colour cPanel   { 0xFF0E161F };
+    const juce::Colour cInset   { 0xFF18232F };
+    const juce::Colour cInset2  { 0xFF223142 };
+    const juce::Colour cLabel   { 0xFF8394A6 };
+    const juce::Colour cText    { 0xFFE9EEF3 };
+    const juce::Colour cTrack   { 0xFF2C3B4C };
+    const juce::Colour cOnAcc   { 0xFF0D151D };   // dark text on coloured pills
+    const juce::Colour cOrange  { 0xFFF2C14E };   // gold: threshold / gain reduction
+    const juce::Colour cOrangeH { 0xFFE0AE3A };
+    const juce::Colour cBlue    { 0xFF5AB4E8 };
+    const juce::Colour cTeal    { 0xFF4FC7B4 };
+    const juce::Colour cTealHov { 0xFF3FB3A1 };
+    const juce::Colour cPurple  { 0xFFA48CF0 };
+    const juce::Colour cGreen   { 0xFF4CC38A };
+    const juce::Colour cWave    { 0xFF3E5064 };
 
     juce::Font mono (float size, bool bold = false)
     {
@@ -44,6 +47,13 @@ namespace
 LineCompEditor::LineCompEditor (LineCompProcessor& p)
     : AudioProcessorEditor (p), proc (p)
 {
+    // dark blue popup menus to match the StageDeck scheme
+    auto& lf = getLookAndFeel();
+    lf.setColour (juce::PopupMenu::backgroundColourId, cPanel);
+    lf.setColour (juce::PopupMenu::textColourId, cText);
+    lf.setColour (juce::PopupMenu::highlightedBackgroundColourId, cBlue.withAlpha (0.35f));
+    lf.setColour (juce::PopupMenu::highlightedTextColourId, juce::Colours::white);
+
     using R = juce::Rectangle<float>;
     pHeader  = R (10, 10, 740, 46);
     bSize    = R (316, 23, 96, 20);
@@ -164,7 +174,7 @@ LineCompEditor::Target LineCompEditor::findTarget (juce::Point<float> pt) const
     if (knobBox.contains (pt)) return { Knob, -1 };
     for (int i = 0; i < 3; ++i) if (bStyle[i].contains (pt)) return { Style, i };
     for (int i = 0; i < (int) sliders.size(); ++i)
-        if (trackRect (sliders[(size_t) i]).expanded (6, 0).contains (pt)) return { Slider, i };
+        if (trackRect (sliders[(size_t) i]).expanded (9, 1).contains (pt)) return { Slider, i };
 
     if (display.expanded (0, 4).contains (pt))
     {
@@ -522,11 +532,11 @@ void LineCompEditor::drawDisplay (juce::Graphics& g) const
         g.fillRect (span.getEnd() - 1.0f, thrY, 1.0f, ratY - thrY);
     }
 
-    drawPill (g, ratioPill(), "RATIO " + ratioText (ratio), ratHot ? cPurple.darker (0.2f) : cPurple, juce::Colours::white, 11.0f);
-    drawPill (g, thrPill(), "THRESHOLD " + juce::String (thr, 1) + " dB", thrHot ? cOrangeH : cOrange, juce::Colours::white, 11.0f);
+    drawPill (g, ratioPill(), "RATIO " + ratioText (ratio), ratHot ? cPurple.darker (0.2f) : cPurple, cOnAcc, 11.0f);
+    drawPill (g, thrPill(), "THRESHOLD " + juce::String (thr, 1) + " dB", thrHot ? cOrangeH : cOrange, cOnAcc, 11.0f);
 
     if (value ("bypass") > 0.5f)
-        drawPill (g, { display.getRight() - 92, display.getY() + 8, 84, 18 }, "BYPASSED", cText, juce::Colours::white, 10.5f);
+        drawPill (g, { display.getRight() - 92, display.getY() + 8, 84, 18 }, "BYPASSED", cText, cOnAcc, 10.5f);
 
     g.restoreState();
 }
@@ -573,7 +583,8 @@ void LineCompEditor::drawGrMeter (juce::Graphics& g) const
 
 void LineCompEditor::paint (juce::Graphics& g)
 {
-    g.fillAll (cBg);
+    g.setGradientFill (juce::ColourGradient (cBgTop, 0, 0, cBg, 0, (float) getHeight(), false));
+    g.fillAll();
     g.addTransform (juce::AffineTransform::scale (uiScale()));
     auto hov = [this] (Kind k, int idx = -1) { return hover.kind == k && hover.index == idx && active.kind == None; };
 
@@ -586,7 +597,7 @@ void LineCompEditor::paint (juce::Graphics& g)
     g.setFont (mono (25.0f, true));
     g.setColour (cText);
     g.drawText ("LINE", pHeader.getX() + 16, pHeader.getY(), 90, pHeader.getHeight(), juce::Justification::centredLeft);
-    g.setColour (cOrange);
+    g.setColour (cBlue);
     g.drawText ("COMP", pHeader.getX() + 16 + 56, pHeader.getY(), 90, pHeader.getHeight(), juce::Justification::centredLeft);
     g.setFont (mono (11.0f));
     g.setColour (cLabel);
@@ -606,7 +617,7 @@ void LineCompEditor::paint (juce::Graphics& g)
                                 + ratioText (proc.currentRatio()) + dotSep + styleNames[style];
         const float pw = st.length() * 6.4f + 22.0f;
         drawPill (g, { pHeader.getRight() - 14 - pw, pHeader.getY() + 13, pw, 20 }, st,
-                  bypassed ? cText : cTeal, juce::Colours::white, 11.0f);
+                  bypassed ? cText : cTeal, cOnAcc, 11.0f);
     }
 
     // ---------- left: compression ----------
@@ -618,7 +629,7 @@ void LineCompEditor::paint (juce::Graphics& g)
         const bool on = i == style;
         drawPill (g, bStyle[i], styleNames[i],
                   on ? (hov (Style, i) ? cTealHov : cTeal) : (hov (Style, i) ? cInset2 : cInset),
-                  on ? juce::Colours::white : cLabel, 10.5f);
+                  on ? cOnAcc : cLabel, 10.5f);
     }
 
     for (int i = 0; i < (int) sliders.size(); ++i)
@@ -637,16 +648,25 @@ void LineCompEditor::paint (juce::Graphics& g)
         const float y = tr.getCentreY();
         const float cx = tr.getX() + 0.5f * tr.getWidth(), hx = tr.getX() + n * tr.getWidth();
         g.setColour (cTrack);
-        g.fillRect (tr.getX(), y - 1, tr.getWidth(), 2.0f);
+        g.fillRoundedRectangle (tr.getX(), y - 2, tr.getWidth(), 4.0f, 2.0f);
+        g.setColour (s.col.withAlpha (hot ? 1.0f : 0.85f));
+        g.fillRect (std::min (cx, hx), y - 2, std::abs (hx - cx), 4.0f);
+        g.setColour (cLabel.withAlpha (0.6f));                       // centre (0 dB) tick
+        g.fillRect (cx - 0.5f, y - 5, 1.0f, 10.0f);
+
+        // round handle (easier to grab than a thin line)
+        const float r = hot ? 7.5f : 6.5f;
+        g.setColour (juce::Colours::black.withAlpha (0.45f));
+        g.fillEllipse (hx - r, y - r + 1.5f, r * 2, r * 2);
         g.setColour (s.col);
-        g.fillRect (std::min (cx, hx), y - 1, std::abs (hx - cx), 2.0f);
-        g.setColour (hot ? cText : s.col);
-        g.fillRect (hx - 1.5f, y - 6, 3.0f, 12.0f);
+        g.fillEllipse (hx - r, y - r, r * 2, r * 2);
+        g.setColour (hot ? cText : s.col.brighter (0.4f));
+        g.drawEllipse (hx - r + 0.75f, y - r + 0.75f, r * 2 - 1.5f, r * 2 - 1.5f, hot ? 1.5f : 1.0f);
     }
 
     drawPill (g, bBypass, bypassed ? "BYPASSED" : "BYPASS",
               bypassed ? (hov (BypassBtn) ? cOrangeH : cOrange) : (hov (BypassBtn) ? cInset2 : cInset),
-              bypassed ? juce::Colours::white : cText, 11.0f);
+              bypassed ? cOnAcc : cText, 11.0f);
     drawPill (g, bReset, "RESET", hov (ResetBtn) ? cInset2 : cInset, cText, 11.0f);
 
     // ---------- centre: display ----------
